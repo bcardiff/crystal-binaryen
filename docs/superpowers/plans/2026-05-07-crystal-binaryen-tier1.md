@@ -1,8 +1,46 @@
 # Crystal Binaryen Tier-1 Implementation Plan
 
+> **Status: executed 2026-05-07.** See "Post-implementation deltas" below for what changed during execution. Final state: 25 commits on `main`, 40 specs / 0 failures.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Ship a v0.1 of the `binaryen` Crystal shard that exposes a generated raw `LibBinaryen` FFI layer plus an idiomatic `Binaryen::*` wrapper covering Tier 1 (module create/dispose, value types, MVP expressions, function/export/import/memory, validate, optimize, write/read text+binary).
+
+## Post-implementation deltas
+
+The plan below was executed by 23 subagent dispatches between commits `a0f5f74` and `7ee5f88`. Two structural pivots and several smaller corrections happened en route. They are captured in the design doc (`docs/superpowers/specs/2026-05-07-crystal-binaryen-design.md`); summarized here for the plan-as-history record:
+
+1. **Generator pipeline shelved (Task 4 pivot).** `crystal_lib` dropped return types on ~1290 of 1381 functions — every `BinaryenXxxRef`-returning function silently became `Void`. Decision (in dialogue with the user): replace the generated `lib_binaryen.cr` with a hand-curated tier-1 lib block (~80 functions) verified against `binaryen-c.h`. Generator scripts in `scripts/` stay as scaffolding for a future revival; `crystal_lib` remains a dev dependency. Commit `f2247c8`.
+
+2. **`generate.sh` redirect bug fix.** The originally-published sed pipeline's trailing inline-comment-with-backslash didn't act as a line continuation under POSIX shell, so `> "$OUTPUT"` ran as a separate command and truncated the output. Moved the rationale comment to a leading block. Commit `4472ad1`. The plan body and the generated script are both updated.
+
+3. **Lib symbol naming differs from plan.** Tasks 5+ in the plan reference `LibBinaryen::BinaryenModuleRef`, `LibBinaryen::BinaryenType`, etc. The hand-curated lib uses crystal_lib's prefix-stripped convention (`LibBinaryen::Module`, `LibBinaryen::Type`, `LibBinaryen::Op`, `LibBinaryen::Index`, `LibBinaryen::Features`, with module/expression/etc. as opaque pointer types: `Pointer(LibBinaryen::Module)` aka `Module*`). All subagent prompts handled this translation case-by-case.
+
+4. **`select` has no `type` parameter.** The plan listed `Module#select(cond, a, b, type) : Expression`. The actual binaryen-c signature is `BinaryenSelect(module, condition, ifTrue, ifFalse)` — binaryen infers the type. Wrapper updated; design doc fixed.
+
+5. **`BinaryenSetMemory` has 13 params (extra `segmentNames`).** Plan task 16 had a 12-param shape; reality has `segmentNames` between `exportName` and `segmentDatas`. The wrapper passes nulls for all segment-related params for tier-1.
+
+6. **`shared` / `memory64` / `segment_passives` are `Bool`, not `LibC::Int`.** Caught while running `examples/double_and_log.cr` in Task 23; fixed inline in `lib_binaryen.cr` and the wrapper.
+
+7. **Crystal reserved-word funs.** `BinaryenIf`, `BinaryenLoop`, `BinaryenBreak`, `BinaryenSwitch`, `BinaryenReturn` declared in the lib as `if_`, `loop_`, `break_`, `switch_`, `return_`. Wrapper-side, `def if(...)` etc. work as method names on a receiver; `def return` does not (kept as `def return_`).
+
+8. **`add_function_import` returns `Import`.** Plan had `Nil` first then noted the discrepancy. Final wrapper synthesizes a Crystal `Import` value record from the inputs (binaryen-c's `BinaryenAddFunctionImport` returns void).
+
+9. **`add_global` lib param is `mutable_` (LibC::Int).** Crystal-keyword collision in the lib decl; wrapper takes `mutable : Bool` and converts.
+
+10. **Features enum dropped `MVP = 0`.** Crystal's `@[Flags]` rejects `0` members; `Features::None` is synthesized for the empty bitset.
+
+11. **`Op` is a struct, not an enum.** Binaryen-c's `BinaryenOp` values come from runtime accessors (`BinaryenAddInt32()`); they're not compile-time constants. The wrapper is a struct with class-level constants populated at startup, behaving enum-like at call sites.
+
+12. **Memory wrapper is name-only.** No `LibBinaryen::Memory` opaque type was added; `Binaryen::Memory` is a Crystal-side bookkeeping struct holding only the internal name. Same for `Table` (deferred entirely).
+
+13. **`parse_text` known limitation surfaced.** `BinaryenModuleParse` `abort()`s on invalid WAT instead of returning null, so the planned `expect_raises(ParseError)` test was commented out with a note. Documented in README.
+
+14. **No CI/format-check task in the plan body** — per user direction during brainstorming. The "Acceptance" block at the end of the plan that references `crystal tool format --check` was honored (passes); CI configuration is deliberately not part of v0.1.
+
+The plan body below is preserved as-written (a snapshot of the original strategy) for historical reference. The design doc is the as-built source of truth.
+
+---
 
 **Architecture:** Two layers. `lib/lib_binaryen.cr` is generated by a `crystal_lib`-driven script (modeled on `bcardiff/crystal-fswatch`) and committed; the raw lib is `private` to the namespace except via `require "binaryen/raw"`. The `Binaryen::*` wrappers (`Module`, `Expression`, `Function`, `Type`, `Literal`, `Op`, `Disposable` mixin, error hierarchy) sit on top, with snake_case method names mirroring binaryen-c.
 
