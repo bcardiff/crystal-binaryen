@@ -48,8 +48,8 @@ describe Binaryen::Module do
     bytes = Binaryen::Module.open do |mod|
       i32 = Binaryen::Type.i32
       mod.add_function("id", params: i32, results: i32,
-                       vars: [] of Binaryen::Type,
-                       body: mod.local_get(0_u32, i32))
+        vars: [] of Binaryen::Type,
+        body: mod.local_get(0_u32, i32))
       mod.add_function_export("id", "id")
       mod.to_wasm
     end

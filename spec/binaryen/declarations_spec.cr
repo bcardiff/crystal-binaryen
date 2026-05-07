@@ -29,7 +29,7 @@ describe Binaryen::Module do
   it "adds a mutable global" do
     Binaryen::Module.open do |mod|
       mod.add_global("g", Binaryen::Type.i32, mutable: true,
-                     init: mod.const(Binaryen::Literal.i32(1))).should be_a(Binaryen::Global)
+        init: mod.const(Binaryen::Literal.i32(1))).should be_a(Binaryen::Global)
     end
   end
 

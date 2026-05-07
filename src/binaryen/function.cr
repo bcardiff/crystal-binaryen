@@ -3,16 +3,26 @@ module Binaryen
     def initialize(@raw : Pointer(LibBinaryen::Function))
     end
 
-    def to_unsafe; @raw; end
-    def ==(other : Function); @raw == other.@raw; end
+    def to_unsafe
+      @raw
+    end
+
+    def ==(other : Function)
+      @raw == other.@raw
+    end
   end
 
   struct Export
     def initialize(@raw : Pointer(LibBinaryen::Export))
     end
 
-    def to_unsafe; @raw; end
-    def ==(other : Export); @raw == other.@raw; end
+    def to_unsafe
+      @raw
+    end
+
+    def ==(other : Export)
+      @raw == other.@raw
+    end
   end
 
   struct Import
@@ -29,8 +39,13 @@ module Binaryen
     def initialize(@raw : Pointer(LibBinaryen::Global))
     end
 
-    def to_unsafe; @raw; end
-    def ==(other : Global); @raw == other.@raw; end
+    def to_unsafe
+      @raw
+    end
+
+    def ==(other : Global)
+      @raw == other.@raw
+    end
   end
 
   struct Memory

@@ -7,7 +7,7 @@ private def build_add : Binaryen::Module
   body = mod.binary(Binaryen::Op::AddI32,
     mod.local_get(0_u32, i32), mod.local_get(1_u32, i32))
   mod.add_function("add", params: Binaryen::Type[i32, i32], results: i32,
-                   vars: [] of Binaryen::Type, body: body)
+    vars: [] of Binaryen::Type, body: body)
   mod.add_function_export("add", "add")
   mod
 end

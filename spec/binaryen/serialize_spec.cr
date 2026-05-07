@@ -5,7 +5,7 @@ private def build_add(mod)
   body = mod.binary(Binaryen::Op::AddI32,
     mod.local_get(0_u32, i32), mod.local_get(1_u32, i32))
   mod.add_function("add", params: Binaryen::Type[i32, i32], results: i32,
-                   vars: [] of Binaryen::Type, body: body)
+    vars: [] of Binaryen::Type, body: body)
   mod.add_function_export("add", "add")
 end
 
@@ -23,7 +23,7 @@ describe Binaryen::Module do
       i32 = Binaryen::Type.i32
       bad = mod.const(Binaryen::Literal.i32(0))
       mod.add_function("bad", params: i32, results: Binaryen::Type.f64,
-                       vars: [] of Binaryen::Type, body: bad)
+        vars: [] of Binaryen::Type, body: bad)
       mod.validate?.should be_false
       expect_raises(Binaryen::ValidationError) { mod.validate! }
     end

@@ -31,7 +31,7 @@ module Binaryen
       fn_builder = FnBuilder.new(@mod, param_types)
       body = yield fn_builder
       @mod.add_function(name, params: params_t, results: results,
-                        vars: vars, body: body)
+        vars: vars, body: body)
     end
 
     private def make_tuple_type(types : Array(Type)) : Type
@@ -66,10 +66,21 @@ module Binaryen
       @mod.local_get(index.to_u32, @param_types[index])
     end
 
-    def i32 : OpProxy; OpProxy.new(@mod, :i32) end
-    def i64 : OpProxy; OpProxy.new(@mod, :i64) end
-    def f32 : OpProxy; OpProxy.new(@mod, :f32) end
-    def f64 : OpProxy; OpProxy.new(@mod, :f64) end
+    def i32 : OpProxy
+      OpProxy.new(@mod, :i32)
+    end
+
+    def i64 : OpProxy
+      OpProxy.new(@mod, :i64)
+    end
+
+    def f32 : OpProxy
+      OpProxy.new(@mod, :f32)
+    end
+
+    def f64 : OpProxy
+      OpProxy.new(@mod, :f64)
+    end
   end
 
   class OpProxy
@@ -82,7 +93,7 @@ module Binaryen
            when :i64 then Op::AddI64
            when :f32 then Op::AddF32
            when :f64 then Op::AddF64
-           else raise "unsupported op type: #{@ty}"
+           else           raise "unsupported op type: #{@ty}"
            end
       @mod.binary(op, lhs, rhs)
     end
@@ -93,7 +104,7 @@ module Binaryen
            when :i64 then Op::SubI64
            when :f32 then Op::SubF32
            when :f64 then Op::SubF64
-           else raise "unsupported op type: #{@ty}"
+           else           raise "unsupported op type: #{@ty}"
            end
       @mod.binary(op, lhs, rhs)
     end
@@ -104,7 +115,7 @@ module Binaryen
            when :i64 then Op::MulI64
            when :f32 then Op::MulF32
            when :f64 then Op::MulF64
-           else raise "unsupported op type: #{@ty}"
+           else           raise "unsupported op type: #{@ty}"
            end
       @mod.binary(op, lhs, rhs)
     end

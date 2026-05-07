@@ -3,16 +3,45 @@ module Binaryen
     def initialize(@raw : LibBinaryen::Type)
     end
 
-    def self.none : Type;        new(LibBinaryen.type_none) end
-    def self.i32 : Type;         new(LibBinaryen.type_int32) end
-    def self.i64 : Type;         new(LibBinaryen.type_int64) end
-    def self.f32 : Type;         new(LibBinaryen.type_float32) end
-    def self.f64 : Type;         new(LibBinaryen.type_float64) end
-    def self.funcref : Type;     new(LibBinaryen.type_funcref) end
-    def self.externref : Type;   new(LibBinaryen.type_externref) end
-    def self.anyref : Type;      new(LibBinaryen.type_anyref) end
-    def self.unreachable : Type; new(LibBinaryen.type_unreachable) end
-    def self.auto : Type;        new(LibBinaryen.type_auto) end
+    def self.none : Type
+      new(LibBinaryen.type_none)
+    end
+
+    def self.i32 : Type
+      new(LibBinaryen.type_int32)
+    end
+
+    def self.i64 : Type
+      new(LibBinaryen.type_int64)
+    end
+
+    def self.f32 : Type
+      new(LibBinaryen.type_float32)
+    end
+
+    def self.f64 : Type
+      new(LibBinaryen.type_float64)
+    end
+
+    def self.funcref : Type
+      new(LibBinaryen.type_funcref)
+    end
+
+    def self.externref : Type
+      new(LibBinaryen.type_externref)
+    end
+
+    def self.anyref : Type
+      new(LibBinaryen.type_anyref)
+    end
+
+    def self.unreachable : Type
+      new(LibBinaryen.type_unreachable)
+    end
+
+    def self.auto : Type
+      new(LibBinaryen.type_auto)
+    end
 
     def self.[](*types : Type) : Type
       arr = types.to_a.map(&.to_unsafe)
