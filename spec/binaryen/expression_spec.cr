@@ -26,4 +26,22 @@ describe Binaryen::Module do
       mod.select(lhs, rhs, lhs).should be_a(Binaryen::Expression)
     end
   end
+
+  it "creates blocks, ifs, loops, br, br_table, return_, nop, unreachable" do
+    Binaryen::Module.open do |mod|
+      i32 = Binaryen::Type.i32
+      one = mod.const(Binaryen::Literal.i32(1))
+      two = mod.const(Binaryen::Literal.i32(2))
+
+      mod.block(nil, [one, two], type: i32).should be_a(Binaryen::Expression)
+      mod.block("lbl", [one], type: i32).should be_a(Binaryen::Expression)
+      mod.if(one, two, mod.const(Binaryen::Literal.i32(3))).should be_a(Binaryen::Expression)
+      mod.loop("l", one).should be_a(Binaryen::Expression)
+      mod.br("l").should be_a(Binaryen::Expression)
+      mod.br_table(["a", "b"], "default", one).should be_a(Binaryen::Expression)
+      mod.return_(one).should be_a(Binaryen::Expression)
+      mod.nop.should be_a(Binaryen::Expression)
+      mod.unreachable.should be_a(Binaryen::Expression)
+    end
+  end
 end

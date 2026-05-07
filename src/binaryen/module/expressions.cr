@@ -35,4 +35,89 @@ class Binaryen::Module
   def select(cond : Expression, a : Expression, b : Expression) : Expression
     Expression.new(LibBinaryen.select(self, cond.to_unsafe, a.to_unsafe, b.to_unsafe))
   end
+
+  def block(name : String?, children : Array(Expression),
+            type : Type = Type.auto) : Expression
+    raw_children = children.map(&.to_unsafe)
+    Expression.new(
+      LibBinaryen.block(
+        self,
+        name,
+        raw_children.to_unsafe,
+        raw_children.size.to_u32,
+        type.to_unsafe
+      )
+    )
+  end
+
+  def if(cond : Expression, then_ : Expression, else_ : Expression? = nil) : Expression
+    Expression.new(
+      LibBinaryen.if_(
+        self,
+        cond.to_unsafe,
+        then_.to_unsafe,
+        else_.try(&.to_unsafe) || Pointer(LibBinaryen::Expression).null
+      )
+    )
+  end
+
+  def loop(name : String, body : Expression) : Expression
+    Expression.new(LibBinaryen.loop_(self, name, body.to_unsafe))
+  end
+
+  def br(name : String, cond : Expression? = nil, value : Expression? = nil) : Expression
+    Expression.new(
+      LibBinaryen.break_(
+        self,
+        name,
+        cond.try(&.to_unsafe) || Pointer(LibBinaryen::Expression).null,
+        value.try(&.to_unsafe) || Pointer(LibBinaryen::Expression).null
+      )
+    )
+  end
+
+  def br_table(names : Array(String), default : String,
+               cond : Expression, value : Expression? = nil) : Expression
+    raw_names = names.map(&.to_unsafe)
+    Expression.new(
+      LibBinaryen.switch_(
+        self,
+        raw_names.to_unsafe,
+        raw_names.size.to_u32,
+        default,
+        cond.to_unsafe,
+        value.try(&.to_unsafe) || Pointer(LibBinaryen::Expression).null
+      )
+    )
+  end
+
+  def call(target : String, args : Array(Expression), result_type : Type) : Expression
+    raw_args = args.map(&.to_unsafe)
+    Expression.new(
+      LibBinaryen.call(
+        self,
+        target,
+        raw_args.to_unsafe,
+        raw_args.size.to_u32,
+        result_type.to_unsafe
+      )
+    )
+  end
+
+  def return_(value : Expression? = nil) : Expression
+    Expression.new(
+      LibBinaryen.return_(
+        self,
+        value.try(&.to_unsafe) || Pointer(LibBinaryen::Expression).null
+      )
+    )
+  end
+
+  def nop : Expression
+    Expression.new(LibBinaryen.nop(self))
+  end
+
+  def unreachable : Expression
+    Expression.new(LibBinaryen.unreachable(self))
+  end
 end
