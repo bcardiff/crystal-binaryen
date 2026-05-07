@@ -34,3 +34,4 @@ module Binaryen
 end
 
 require "./module/expressions"
+require "./module/declarations"
