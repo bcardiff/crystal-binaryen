@@ -43,4 +43,40 @@ describe Binaryen::Module do
       mod.run_passes(["dce", "remove-unused-names"]).should be_nil
     end
   end
+
+  it "emits WAT containing the function name" do
+    Binaryen::Module.open do |mod|
+      build_add(mod)
+      wat = mod.to_wat
+      wat.should contain("add")
+    end
+  end
+
+  it "writes WAT into an IO" do
+    Binaryen::Module.open do |mod|
+      build_add(mod)
+      io = IO::Memory.new
+      n = mod.to_wat(io)
+      n.should eq(io.size.to_i64)
+      io.to_s.should contain("add")
+    end
+  end
+
+  it "emits valid WASM bytes" do
+    Binaryen::Module.open do |mod|
+      build_add(mod)
+      bytes = mod.to_wasm
+      bytes[0..3].should eq(Bytes[0x00, 0x61, 0x73, 0x6d])
+    end
+  end
+
+  it "writes WASM into an IO" do
+    Binaryen::Module.open do |mod|
+      build_add(mod)
+      io = IO::Memory.new
+      n = mod.to_wasm(io)
+      n.should eq(io.size.to_i64)
+      io.to_slice[0..3].should eq(Bytes[0x00, 0x61, 0x73, 0x6d])
+    end
+  end
 end
