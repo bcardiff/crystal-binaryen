@@ -32,3 +32,5 @@ module Binaryen
     end
   end
 end
+
+require "./module/expressions"
