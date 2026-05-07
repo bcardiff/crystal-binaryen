@@ -32,4 +32,19 @@ describe Binaryen::Module do
                      init: mod.const(Binaryen::Literal.i32(1))).should be_a(Binaryen::Global)
     end
   end
+
+  it "adds a memory" do
+    Binaryen::Module.open do |mod|
+      mem = mod.add_memory(initial: 1_u32, maximum: nil, export_name: "memory")
+      mem.name.should eq("0")
+    end
+  end
+
+  it "sets and reads features" do
+    Binaryen::Module.open do |mod|
+      target = Binaryen::Features::SignExt | Binaryen::Features::Multivalue
+      mod.set_features(target)
+      mod.features.should eq(target)
+    end
+  end
 end
