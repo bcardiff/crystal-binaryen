@@ -10,7 +10,3 @@ license: MIT
 
 libraries:
   libbinaryen: ~> 124
-
-development_dependencies:
-  crystal_lib:
-    github: crystal-lang/crystal_lib

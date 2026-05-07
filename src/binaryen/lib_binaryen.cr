@@ -2,23 +2,25 @@
 #
 # What "tier-1" means:
 #   A minimal, correct lib block covering the ~80 C functions needed by the
-#   first layer of the Crystal wrapper.  Every function has the exact return
-#   type read from binaryen-c.h; no generated placeholder returns Void.
+#   first layer of the Crystal wrapper. Every function has its exact return
+#   type read from binaryen-c.h.
 #
-# Why hand-curated:
-#   The crystal_lib generator (scripts/generate.sh / scripts/lib_binaryen.cr)
-#   silently dropped return types for ~1290 of 1381 functions — every
-#   BinaryenXxxRef-returning function became Void.  Until the generator's
-#   output is reliable the authoritative source is this file.
+# Why hand-curated rather than auto-generated:
+#   crystal_lib's libclang-driven output silently drops return types on
+#   ~1290 of 1381 binaryen-c functions (every BinaryenXxxRef-returning
+#   function becomes Void). Until that's fixed upstream — or a post-
+#   processor that re-reads binaryen-c.h is written to recover return
+#   types — maintaining declarations by hand is faster and correct.
 #
 # Source of truth:
-#   /nix/store/rwaqjljq8myxpbnpgcf39j07f3l4n87m-binaryen-124/include/binaryen-c.h
+#   binaryen-c.h shipped with libbinaryen on the maintainer's machine
+#   (e.g. <prefix>/include/binaryen-c.h).
 #
 # Adding new declarations:
 #   1. Look up the exact C signature in binaryen-c.h.
-#   2. Add a `fun snake_case_name = BinaryenCName(...)` line in the appropriate
-#      section, mapping C types to Crystal (BinaryenModuleRef → Module*,
-#      BinaryenExpressionRef → Expression*, bool → LibC::Int, etc.).
+#   2. Add a `fun snake_case_name = BinaryenCName(...)` line in the
+#      appropriate section, mapping C types to Crystal (BinaryenModuleRef
+#      → Module*, BinaryenExpressionRef → Expression*, bool → Bool, etc.).
 #   3. Run `crystal build --no-codegen src/binaryen/lib_binaryen.cr` to verify.
 
 @[Link("binaryen")]

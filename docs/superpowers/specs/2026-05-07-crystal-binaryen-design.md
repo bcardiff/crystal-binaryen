@@ -25,11 +25,11 @@ The long-term target is **coverage parity** with `binaryen-c.h`. Tier-1 (this re
 
 **Crystal ecosystem**
 
-- `bcardiff/crystal-fswatch` — the original template: a `crystal_lib`-driven generator with a small `sed` post-process pipeline. We adopted this *intent* (a generated raw layer + idiomatic facade), but discovered during implementation that `crystal_lib` drops return types on most binaryen-c functions, so v0.1 falls back to hand-curated declarations. The generator scripts remain in the repo as scaffolding for future regeneration.
+- `bcardiff/crystal-fswatch` — the original template: a `crystal_lib`-driven generator with a small `sed` post-process pipeline. We adopted this *intent* (a raw FFI layer + idiomatic facade) but discovered during implementation that `crystal_lib` drops return types on most binaryen-c functions, so v0.1 falls back to hand-curated declarations. See "Bindings strategy" below.
 - `crystal-lang/crystal-db` — source of the `Disposable` mixin pattern. Replicated on `Binaryen::Module`.
 - The Crystal compiler's own `LLVM::*` wrapper — closest analogue: a hand-curated `lib` block plus thin OO classes wrapping a large C codegen API. Primary stylistic reference for naming and layering.
 - `crystal-lang/openssl`, `crystal-lang/sqlite3.cr` — confirm the "raw lib + idiomatic facade" split as the standard ecosystem norm.
-- `crystal-lang/crystal_lib` — libclang-driven binding generator; carried as a development dependency for future regeneration work.
+- `crystal-lang/crystal_lib` — libclang-driven binding generator; not used by the shard at present (see "Bindings strategy").
 
 **Binaryen wrappers in other OOP languages**
 
@@ -66,9 +66,6 @@ Tier-2 and tier-3 functions can be added to the hand-curated `lib_binaryen.cr` a
 ├──────────────────────────────────────────────────────────────────┤
 │  src/binaryen/lib_binaryen.cr   (lib LibBinaryen — hand-curated) │
 │  src/binaryen/raw.cr            (opt-in re-export)               │
-├──────────────────────────────────────────────────────────────────┤
-│  scripts/lib_binaryen.cr        (skeleton — kept for future)     │
-│  scripts/generate.sh            (deferred — see below)           │
 └──────────────────────────────────────────────────────────────────┘
 
 Native:  -lbinaryen  (libbinaryen.dylib / .so)
@@ -77,19 +74,17 @@ Native:  -lbinaryen  (libbinaryen.dylib / .so)
 
 The wrapper layer is the only thing application code touches. The raw layer is reachable via `LibBinaryen.foo` after `require "binaryen"`; power users wanting a stable, explicit handle can `require "binaryen/raw"`.
 
-## Bindings pipeline
+## Bindings strategy
 
-**Original plan (deferred):** `crystal_lib` parses `binaryen-c.h` via libclang, emits `lib LibBinaryen` text, `sed` patches known glitches, output committed. Modeled after `bcardiff/crystal-fswatch`.
+**v0.1: hand-curated.** `src/binaryen/lib_binaryen.cr` is a single hand-written file (~80 functions, ~250 lines) with explicit, correct signatures verified against `binaryen-c.h`. The top-of-file comment names `binaryen-c.h` as the source of truth and documents how to add new declarations — look up the C signature, add a `fun` line, run `crystal build --no-codegen`.
 
-**What actually happened:** `crystal_lib` dropped return types on **~1290 of 1381** binaryen-c functions — every function returning a `BinaryenXxxRef` (which is `wasm::Xxx*` in C++) got emitted with no return type, defaulting to `Void`. That makes the file useless for the wrapper layer (e.g., `LibBinaryen.module_create` returns nothing instead of a module ref). A pure-`sed` recovery wasn't safe (would assign fake `UInt64` returns to legitimately-void C functions), and a post-processor consulting binaryen-c.h was more tooling than tier-1 needed.
+**Why not auto-generated.** The original plan was to model the generator on `bcardiff/crystal-fswatch`: `crystal_lib` parses `binaryen-c.h` via libclang, emits `lib LibBinaryen` text, `sed` patches known glitches, output committed. We tried it and `crystal_lib` dropped return types on **~1290 of 1381** binaryen-c functions — every function returning a `BinaryenXxxRef` (which is `wasm::Xxx*` in C++) got emitted with no return type, defaulting to `Void`. That makes the file useless for the wrapper layer. A pure-`sed` recovery wasn't safe (would assign fake `UInt64` returns to legitimately-void C functions), and a post-processor consulting binaryen-c.h was more tooling than v0.1 warranted.
 
-**What we did instead:** the file at `src/binaryen/lib_binaryen.cr` is **hand-curated** — ~80 functions with explicit, correct signatures verified against `binaryen-c.h`. The generator scripts (`scripts/generate.sh`, `scripts/lib_binaryen.cr`) remain in the repo as scaffolding; they don't run as part of the build, and `crystal_lib` is held as a `development_dependencies` for whoever picks up the regeneration work.
-
-The hand-curated file's top-of-file comment explains the situation, points to `binaryen-c.h` as the source of truth, and instructs how to add new declarations (look up the C signature, add a `fun` line, run `crystal build --no-codegen`).
-
-**Reviving the generator** is a tier-2/3 task. Two viable paths:
-1. Write a Crystal post-processor that reads `binaryen-c.h` directly to recover return types, applied as a final step in `generate.sh`.
+**Reviving a generator** later is a separate project. Two viable paths:
+1. Write a Crystal post-processor that re-reads `binaryen-c.h` to recover return types, applied to crystal_lib's output.
 2. Wait for or contribute to upstream `crystal_lib` improvements that preserve return types from typedef'd opaque pointers.
+
+Either path can be added without disturbing the existing hand-curated file: the generator can compare against the hand-curated file, and missing/added entries surface as a diff to review.
 
 ## Main types (as built)
 
@@ -421,6 +416,6 @@ end
 
 - `parse_text` aborts the process on invalid WAT (binaryen-c limitation).
 - Binaryen's stderr output during validation/optimization passes through to the terminal; capture is deferred.
-- The generator pipeline (`scripts/generate.sh`) doesn't currently produce usable output; v0.1 is hand-curated. See "Bindings pipeline" above for the two viable paths to revive it.
+- No auto-generated bindings; v0.1 is hand-curated. See "Bindings strategy" above for the two viable paths to revive a generator.
 - Tier-2 (atomics, SIMD, multivalue refinements, exception handling, tail calls, table ops, element segments, tags) and tier-3 (GC types, type builder, relooper, expression runner) are not yet wrapped or even declared in `lib_binaryen.cr` — adding them is bounded work: read the C signature, add a `fun` line, add a wrapper.
 - `Binaryen.colors_enabled =`, `Binaryen.optimize_level =`, etc. process-global setters are not yet exposed (only `set_colors_enabled` is called internally inside `validate!`).

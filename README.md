@@ -59,12 +59,11 @@ See `examples/` for a few more, including a memory + import example
 **Tier-1** (current): module create/dispose, value types, MVP expressions,
 function add/export/import, memory, validate, optimize, write/read text+binary.
 
-**Tier-2 / Tier-3** (future): atomics, SIMD, multivalue, ref types,
-exceptions, tail calls, GC types, type builder, relooper, expression runner.
-The plan is to wrap these once the `crystal_lib`-driven generator
-(`scripts/generate.sh`) produces output with correct return types — at
-present it loses return types for ~1290 of binaryen-c's 1381 functions, so
-v0.1 is hand-curated.
+**Tier-2 / Tier-3** (future): atomics, SIMD, multivalue refinements, ref
+types, exceptions, tail calls, table operations, element segments, tags,
+GC types, type builder, relooper, expression runner. Adding any of these
+is bounded work — look up the C signature in `binaryen-c.h`, add a `fun`
+line to `src/binaryen/lib_binaryen.cr`, write a thin Crystal wrapper.
 
 ## Known limitations
 
@@ -73,19 +72,6 @@ v0.1 is hand-curated.
   rather than returning null. Pass only WAT you trust.
 - The shard does not run wasm. It only emits, optimizes, parses, and
   prints modules. Use a runtime (wasmtime, wasmer, browser) to execute.
-
-## Regenerating bindings (future)
-
-The generator scripts in `scripts/` are kept as scaffolding for future
-work. To regenerate when the underlying tooling is reliable:
-
-```sh
-shards install
-BINARYEN_INCLUDE=/path/to/binaryen/include scripts/generate.sh
-```
-
-`crystal_lib` is a development dependency and is not required at install
-time.
 
 ## License
 
