@@ -34,6 +34,13 @@ mkdir -p "$(dirname "$OUTPUT")"
 
 # Sed tweaks applied to the generated output (with rationale):
 #   - inject @[Flags] before bitset-style enums (Features, SideEffects)
+#   - replace `: Void` in parameter/field position with `: UInt64`
+#     (crystal_lib maps opaque typedefs like BinaryenType/BinaryenHeapType/
+#      BinaryenIndex/BinaryenOp and opaque struct refs to Void; Crystal forbids
+#      Void as a param or struct-field type — UInt64 is ptr-sized and safe)
+#   - replace StaticArray(Void, N) with StaticArray(UInt8, N)
+#     (BinaryenLiteral.v128 is uint8_t[16]; crystal_lib emits Void for the
+#      element type because the union confuses libclang's type resolution)
 
 {
   cat <<'EOH'
@@ -43,8 +50,14 @@ mkdir -p "$(dirname "$OUTPUT")"
 # Skipped/adjusted symbols (with rationale) appear inline below.
 EOH
   crystal run "$CRYSTAL_LIB" -- "$TMP_SKEL"
-} | sed -E '/^[[:space:]]*enum (Features|SideEffects)/i\
-@[Flags]' > "$OUTPUT"
+} | sed -E \
+    -e '/^[[:space:]]*enum (Features|SideEffects)/i\
+@[Flags]' \
+    -e 's/: Void\)/: UInt64)/g' \
+    -e 's/: Void,/: UInt64,/g' \
+    -e 's/: Void$/: UInt64/g' \
+    -e 's/StaticArray\(Void,/StaticArray(UInt8,/g' \
+  > "$OUTPUT"
 
 crystal tool format "$OUTPUT"
 
