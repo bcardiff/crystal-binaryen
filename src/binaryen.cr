@@ -6,6 +6,7 @@ require "./binaryen/literal"
 require "./binaryen/op"
 require "./binaryen/expression"
 require "./binaryen/function"
+require "./binaryen/module"
 
 module Binaryen
   VERSION = "0.1.0"
