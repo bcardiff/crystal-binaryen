@@ -35,3 +35,4 @@ end
 
 require "./module/expressions"
 require "./module/declarations"
+require "./module/serialize"
