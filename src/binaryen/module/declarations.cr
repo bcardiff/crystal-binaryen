@@ -42,24 +42,24 @@ class Binaryen::Module
                  shared : Bool = false) : Memory
     empty_names = [] of Pointer(LibC::Char)
     empty_datas = [] of Pointer(LibC::Char)
-    empty_passives = [] of Int32
+    empty_passives = [] of Bool
     empty_offsets = [] of Pointer(LibBinaryen::Expression)
     empty_sizes = [] of LibBinaryen::Index
 
     LibBinaryen.set_memory(
       self,
       initial,
-      maximum || initial,                                   # match initial when no max
+      maximum || initial, # match initial when no max
       export_name,
-      empty_names.to_unsafe,                                # segment_names
-      empty_datas.to_unsafe,                                # segment_datas
-      empty_passives.to_unsafe,                             # segment_passives
-      empty_offsets.to_unsafe,                              # segment_offsets
-      empty_sizes.to_unsafe,                                # segment_sizes
-      0_u32,                                                # num_segments
-      shared ? 1 : 0,
-      0,                                                    # memory64 = false (tier-1)
-      "0"                                                   # internal name
+      empty_names.to_unsafe,    # segment_names
+      empty_datas.to_unsafe,    # segment_datas
+      empty_passives.to_unsafe, # segment_passives
+      empty_offsets.to_unsafe,  # segment_offsets
+      empty_sizes.to_unsafe,    # segment_sizes
+      0_u32,                    # num_segments
+      shared,
+      false, # memory64 = false (tier-1)
+      "0"    # internal name
     )
     Memory.new("0")
   end
