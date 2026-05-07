@@ -28,4 +28,19 @@ describe Binaryen::Module do
       expect_raises(Binaryen::ValidationError) { mod.validate! }
     end
   end
+
+  it "optimize is callable" do
+    Binaryen::Module.open do |mod|
+      build_add(mod)
+      mod.optimize.should be_nil
+      mod.validate!
+    end
+  end
+
+  it "run_passes accepts a list" do
+    Binaryen::Module.open do |mod|
+      build_add(mod)
+      mod.run_passes(["dce", "remove-unused-names"]).should be_nil
+    end
+  end
 end
