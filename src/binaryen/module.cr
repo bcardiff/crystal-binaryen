@@ -19,6 +19,18 @@ module Binaryen
       end
     end
 
+    def self.parse_text(wat : String) : Module
+      ref = LibBinaryen.module_parse(wat)
+      raise ParseError.new("invalid wat") if ref.null?
+      new(ref)
+    end
+
+    def self.read(bytes : Bytes) : Module
+      ref = LibBinaryen.module_read(bytes.to_unsafe.as(LibC::Char*), bytes.size.to_u64)
+      raise ParseError.new("invalid wasm binary") if ref.null?
+      new(ref)
+    end
+
     private def initialize(@ref : Pointer(LibBinaryen::Module))
     end
 
